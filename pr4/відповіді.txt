@@ -1,0 +1,75 @@
+Практична робота 4
+
+========================================
+Завдання 1. Створення сервісу із зовнішньою залежністю
+========================================
+
+Створено сервіс розрахунку доставки DeliveryAPI та менеджер замовлень OrderManager, що використовує його.
+
+Код класів (app/delivery.py):
+```python
+import time
+
+class DeliveryAPI:
+    def calculate_shipping(self, city: str) -> float:
+        time.sleep(2)  # Імітація затримки мережевого запиту
+        prices = {
+            "Київ": 50.0,
+            "Львів": 80.0,
+            "Одеса": 75.0,
+            "Харків": 65.0,
+        }
+        if city not in prices:
+            raise ValueError(f"Місто '{city}' не підтримується")
+        return prices[city]
+
+class OrderManager:
+    def __init__(self, api: DeliveryAPI):
+        self.api = api
+
+    def get_total_price(self, cart_value: float, city: str) -> float:
+        shipping = self.api.calculate_shipping(city)
+        return cart_value + shipping
+```
+
+========================================
+Завдання 2. Реалізація Mock-об'єктів у тестах
+========================================
+
+З метою ізоляції тестів від реальних затримок мережі використано бібліотеку `pytest-mock`.
+- test_calculate_total_success: перевіряє успішний розрахунок загальної суми за допомогою Mock, що імітує успішну відповідь.
+- test_calculate_total_unsupported_city: перевіряє обробку помилки для непідтримуваного міста за допомогою side_effect.
+
+Код тестів (tests/test_delivery.py):
+```python
+import pytest
+from app.delivery import OrderManager, DeliveryAPI
+
+def test_calculate_total_success(mocker):
+    shipping_cost = 50.0
+    cart_value = 200.0
+    city = "Київ"
+
+    mock_api = mocker.Mock(spec=DeliveryAPI)
+    mock_api.calculate_shipping.return_value = shipping_cost
+
+    manager = OrderManager(api=mock_api)
+    result = manager.get_total_price(cart_value, city)
+
+    assert result == 250.0
+    mock_api.calculate_shipping.assert_called_once_with(city)
+
+def test_calculate_total_unsupported_city(mocker):
+    mock_api = mocker.Mock(spec=DeliveryAPI)
+    mock_api.calculate_shipping.side_effect = ValueError("Місто 'Запоріжжя' не підтримується")
+
+    manager = OrderManager(api=mock_api)
+
+    with pytest.raises(ValueError, match="не підтримується"):
+        manager.get_total_price(200.0, "Запоріжжя")
+```
+
+Результати запуску тестів:
+```text
+============================== 2 passed in 0.11s ==============================
+```

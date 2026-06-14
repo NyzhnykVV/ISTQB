@@ -1,0 +1,51 @@
+Практична робота 6
+
+========================================
+Завдання 1. Підготовка оточення та встановлення браузерів
+========================================
+
+Встановлено плагін інтеграції з Playwright та завантажено бінарні файли браузерів:
+```bash
+pip install pytest-playwright
+playwright install chromium
+```
+
+========================================
+Завдання 2, 3 & 4. Написання E2E тестів
+========================================
+
+Створено E2E тести для перевірки веб-інтерфейсу магазину:
+- test_saucedemo_login_page_loads: перевіряє завантаження титульної сторінки.
+- test_successful_user_login: тестує успішну авторизацію під тестовим користувачем.
+- test_add_product_to_cart: перевіряє додавання товару в кошик та оновлення лічильника.
+
+Код тестів (tests/test_page_ui.py):
+```python
+from playwright.sync_api import Page
+
+def test_saucedemo_login_page_loads(page: Page):
+    page.goto("https://www.saucedemo.com/")
+    assert page.title() == "Swag Labs"
+
+def test_successful_user_login(page: Page):
+    page.goto("https://www.saucedemo.com/")
+    page.locator("[data-test='username']").fill("standard_user")
+    page.locator("[data-test='password']").fill("secret_sauce")
+    page.locator("[data-test='login-button']").click()
+    assert page.url == "https://www.saucedemo.com/inventory.html"
+
+def test_add_product_to_cart(page: Page):
+    page.goto("https://www.saucedemo.com/")
+    page.locator("[data-test='username']").fill("standard_user")
+    page.locator("[data-test='password']").fill("secret_sauce")
+    page.locator("[data-test='login-button']").click()
+
+    page.locator("[data-test='add-to-cart-sauce-labs-backpack']").click()
+    badge_text = page.locator("[data-test='shopping-cart-badge']").inner_text()
+    assert badge_text == "1"
+```
+
+Результати запуску тестів:
+```text
+============================== 3 passed in 8.64s ==============================
+```
